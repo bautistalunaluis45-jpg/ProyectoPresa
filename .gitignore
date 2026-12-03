@@ -1,0 +1,14 @@
+# Python
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Java / Maven / NetBeans
+presa-app/target/
+presa-app/nbproject/private/
+nbactions.xml
+
+# Sistema
+.DS_Store
+*.zip

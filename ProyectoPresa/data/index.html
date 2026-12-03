@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presa Inteligente</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Presa Inteligente</h1>
+    <p id="fecha">Última lectura: --</p>
+  </header>
+
+  <main>
+    <section class="tarjeta">
+      <h2>Estado del sistema</h2>
+      <div class="fila"><span>Nivel del agua</span><strong id="nivel">-- cm</strong></div>
+      <div class="fila"><span>Temperatura</span><strong id="temp">-- °C</strong></div>
+      <div class="fila"><span>Estado de nivel</span><strong id="estNivel" class="etiqueta">--</strong></div>
+      <div class="fila"><span>Bomba de desagüe</span><strong id="bomba">--</strong></div>
+      <div class="fila"><span>Estado de temperatura</span><strong id="estTemp" class="etiqueta">--</strong></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Parámetros de configuración</h2>
+      <div class="fila"><span>Nivel operativo actual</span><strong id="nivelOpActual">-- cm</strong></div>
+      <div class="fila"><span>Temperatura máxima actual</span><strong id="tempMaxActual">-- °C</strong></div>
+
+      <form id="formulario">
+        <label>Nuevo nivel operativo (cm)
+          <input type="number" id="nivelOp" step="0.1" min="0.1" required>
+        </label>
+        <label>Nueva temperatura máxima (°C)
+          <input type="number" id="tempMax" step="0.1" min="0" max="80" required>
+        </label>
+        <button type="submit">Guardar parámetros</button>
+        <p id="mensaje"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    let formularioCargado = false;
+    const $ = (id) => document.getElementById(id);
+
+    async function actualizar() {
+      try {
+        const r = await fetch('/api/estado');
+        const d = await r.json();
+
+        $('fecha').textContent = 'Última lectura: ' + d.fecha;
+        $('nivel').textContent = d.nivel.toFixed(1) + ' cm';
+        $('temp').textContent = d.temperatura.toFixed(1) + ' °C';
+
+        $('estNivel').textContent = d.desaguando ? 'Desagüe' : 'Normal';
+        $('estNivel').className = 'etiqueta ' + (d.desaguando ? 'alerta' : 'ok');
+        $('bomba').textContent = d.desaguando ? 'Encendida' : 'Apagada';
+
+        $('estTemp').textContent = d.tempAlta ? 'Temperatura alta' : 'Normal';
+        $('estTemp').className = 'etiqueta ' + (d.tempAlta ? 'alerta' : 'ok');
+
+        $('nivelOpActual').textContent = d.nivelOp.toFixed(1) + ' cm';
+        $('tempMaxActual').textContent = d.tempMax.toFixed(1) + ' °C';
+        $('nivelOp').max = d.nivelMaxPermitido;
+
+        if (!formularioCargado) {
+          $('nivelOp').value = d.nivelOp;
+          $('tempMax').value = d.tempMax;
+          formularioCargado = true;
+        }
+      } catch (e) {
+        $('fecha').textContent = 'Sin conexión con el ESP32';
+      }
+    }
+
+    $('formulario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const datos = new URLSearchParams({
+        nivelOp: $('nivelOp').value,
+        tempMax: $('tempMax').value
+      });
+      try {
+        const r = await fetch('/api/parametros', { method: 'POST', body: datos });
+        const d = await r.json();
+        $('mensaje').textContent = d.ok ? 'Parámetros guardados' : d.error;
+        $('mensaje').className = d.ok ? 'exito' : 'error';
+        actualizar();
+      } catch (err) {
+        $('mensaje').textContent = 'No se pudo guardar';
+        $('mensaje').className = 'error';
+      }
+    });
+
+    actualizar();
+    setInterval(actualizar, 1000);
+  </script>
+</body>
+</html>
