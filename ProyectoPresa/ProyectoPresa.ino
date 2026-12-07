@@ -26,7 +26,7 @@ const char* WIFI_CLAVE  = "fer123456";   // <-- cambia esto
 const int PIN_TRIG      = 5;
 const int PIN_ECHO      = 18;
 const int PIN_TEMP      = 4;
-const int PIN_BOMBA     = 26;  // relé de la bomba
+const int PIN_BOMBA     = 26;  // bomba: HIGH = encendida (2N2222A -> IN del relé; o LED de prueba)
 const int PIN_LED_NIVEL = 25;  // alarma de nivel
 const int PIN_LED_TEMP  = 27;  // alarma de temperatura
 
@@ -265,7 +265,7 @@ void loop() {
       estado = EVAL_TEMP;
       break;
 
-    case DESAGUE:                                  // entry/ bomba ON, ajustar parpadeo
+    case DESAGUE:                                  // entry/ bomba ON, ajustar parpadeo del led nivel
       desaguando = true;
       digitalWrite(PIN_BOMBA, HIGH);
       timerParpadeoNivel.setdelay(calcularIntervalo(nivel - nivelOp, MS_POR_CM));
